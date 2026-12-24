@@ -253,7 +253,6 @@ internal sealed partial class TowerJukebox
         }
 
         _settings.Mode = (int)mode;
-        _store.Save();
         RebuildOrder(keepCurrent: true);
         RaiseChanged();
     }
@@ -314,7 +313,6 @@ internal sealed partial class TowerJukebox
         {
             _settings.Playlist = playlist;
             LoadPlaylist();
-            _store.Save();
             RaiseChanged();
         }
 
@@ -330,7 +328,6 @@ internal sealed partial class TowerJukebox
         }
 
         _settings.VolumePercent = percent;
-        _store.Save();
         RaiseChanged();
     }
 
@@ -519,7 +516,6 @@ internal sealed partial class TowerJukebox
         else
         {
             _settings.LastTrack = track.Path;
-            _store.Save();
             if (!TrackSourceParser.TryParse(track.Path, null, out local, out _))
             {
                 Logger.Warn($"[SurfaceJukebox] Tower track is gone or unsupported: {track.Path}");

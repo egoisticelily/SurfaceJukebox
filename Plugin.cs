@@ -19,9 +19,7 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
     private NeteaseCatalogClient? _netease;
     private AudioDecodeService? _decoder;
     private readonly List<LocalJukebox> _stations = new();
-    private readonly Dictionary<string, LocalJukebox> _stationsById = new(StringComparer.Ordinal);
     private readonly Dictionary<byte, string> _controllerSites = new();
-    private string? _configRoot;
     private bool _running;
 
     internal static MusicLibrary? Library { get; private set; }
@@ -73,7 +71,6 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
             LabApi.Features.Console.Logger.Warn("[SurfaceJukebox] 网易云连接密钥格式无效，在线歌单未启用。");
         var library = new MusicLibrary(Config, root, _dispatcher);
         Library = library;
-        _configRoot = root;
 
 
         LoadJukeboxes();
@@ -85,14 +82,26 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
         _running = true;
     }
 
+    /// <summary>
+    /// Add示例
+    /// </summary>
     private void LoadJukeboxes()
     {
-        Add(siteId: "地表",
+        //注:我没有搞明白siteId是什么，随便写的
+        Add(siteId: "01",
             controllerId: 01,
             localPosition: new Vector3(-5.34f, 18.20f, 7.68f),
             roomName: MapGeneration.RoomName.SzExterior,
             rotation: Quaternion.Euler(0f, 180f, 0f),
             heading: "管理塔");
+
+        Add(siteId: "01",
+            controllerId: 02,
+            localPosition: new Vector3(-7.35f, -3.5f, 2.56f),
+            roomName: MapGeneration.RoomName.Lcz914,
+            rotation: Quaternion.Euler(0f, -90f, 0f),
+            lyricBoardOffset: new Vector3(-2.2f,0.3f, 0f),
+            heading: "Lcz914");
     }
 
     public void Add(
@@ -136,38 +145,21 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
             return;
         }
 
-        if (_stationsById.TryGetValue(siteId, out LocalJukebox? existing))
-        {
-            if (existing.ControllerId != controllerId)
-            {
-                LabApi.Features.Console.Logger.Error($"[SurfaceJukebox] Skipping update for {siteId}: speaker controller {controllerId} does not match its existing controller {existing.ControllerId}.");
-                return;
-            }
-
-            if (registration != null)
-            {
-                existing.SetRegistration(registration);
-            }
-
-            return;
-        }
-
         if (_controllerSites.TryGetValue(controllerId, out string? owner))
         {
             LabApi.Features.Console.Logger.Error($"[SurfaceJukebox] Skipping {siteId}: speaker controller {controllerId} is already in use by {owner}.");
             return;
         }
 
-        if (_decoder == null || _dispatcher == null || _configRoot == null || Library is not { } library)
+        if (_decoder == null || _dispatcher == null || Library is not { } library)
         {
             LabApi.Features.Console.Logger.Error($"[SurfaceJukebox] Skipping {siteId}: plugin is not enabled.");
             return;
         }
 
-        var station = new LocalJukebox(Config, _decoder, _dispatcher, _configRoot, library, siteId, heading ?? siteId,
+        var station = new LocalJukebox(Config, _decoder, _dispatcher, library, siteId, heading ?? siteId,
             controllerId, adminTower, panelScale, _netease, registration);
         _stations.Add(station);
-        _stationsById.Add(siteId, station);
         _controllerSites.Add(controllerId, siteId);
         if (_running)
         {
@@ -188,7 +180,6 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
         ServerEvents.RoundStarted -= OnRoundStarted;
         foreach (var station in _stations) station.Disable();
         _stations.Clear();
-        _stationsById.Clear();
         _controllerSites.Clear();
         Library = null;
         _netease?.Dispose();
@@ -197,7 +188,6 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
         _dispatcher?.Disable();
         _decoder = null;
         _dispatcher = null;
-        _configRoot = null;
     }
 }
 

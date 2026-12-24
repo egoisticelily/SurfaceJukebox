@@ -23,7 +23,7 @@ internal sealed partial class TowerJukebox
     private readonly Services.MainThreadDispatcher _dispatcher;
     private readonly MusicSpeaker _speaker;
     private readonly MusicLibrary _library;
-    private readonly TowerStateStore _store;
+    private readonly TowerState _settings;
     private readonly System.Random _random = new();
     private CancellationTokenSource? _cts;
     private int _generation;
@@ -48,7 +48,7 @@ internal sealed partial class TowerJukebox
         Services.MainThreadDispatcher dispatcher,
         MusicSpeaker speaker,
         MusicLibrary library,
-        TowerStateStore store,
+        TowerState settings,
         NeteaseCatalogClient? online)
     {
         _config = config;
@@ -56,7 +56,7 @@ internal sealed partial class TowerJukebox
         _dispatcher = dispatcher;
         _speaker = speaker;
         _library = library;
-        _store = store;
+        _settings = settings;
         _online = online;
     }
 
@@ -85,17 +85,17 @@ internal sealed partial class TowerJukebox
 
 
 
-    public TowerState Settings => _store.State;
+    public TowerState Settings => _settings;
 
-    public TowerPlayMode Mode => (TowerPlayMode)_store.State.Mode;
+    public TowerPlayMode Mode => (TowerPlayMode)_settings.Mode;
 
-    public string Playlist => UsesNetEase ? _selectedOnline?.Label ?? "网易云" : _store.State.Playlist;
+    public string Playlist => UsesNetEase ? _selectedOnline?.Label ?? "网易云" : _settings.Playlist;
 
     public int TrackListVersion { get; private set; }
 
     public string? PlaybackProblem => _playbackProblem;
 
-    public float Volume => Mathf.Clamp01(_store.State.VolumePercent / 100f);
+    public float Volume => Mathf.Clamp01(_settings.VolumePercent / 100f);
 
     public LibrarySnapshot Library => _library.Current;
 
@@ -252,8 +252,7 @@ internal sealed partial class TowerJukebox
             return;
         }
 
-        _store.State.Mode = (int)mode;
-        _store.Save();
+        _settings.Mode = (int)mode;
         RebuildOrder(keepCurrent: true);
         RaiseChanged();
     }
@@ -303,18 +302,17 @@ internal sealed partial class TowerJukebox
         }
 
         var local = _library.Current.Playlists.ToList();
-        int current = local.FindIndex(p => string.Equals(p, _store.State.Playlist, StringComparison.OrdinalIgnoreCase));
+        int current = local.FindIndex(p => string.Equals(p, _settings.Playlist, StringComparison.OrdinalIgnoreCase));
         response = SelectLocal(local[(current + 1) % local.Count]);
         return true;
     }
 
     private string SelectLocal(string playlist)
     {
-        if (_store.State.Playlist != playlist)
+        if (_settings.Playlist != playlist)
         {
-            _store.State.Playlist = playlist;
+            _settings.Playlist = playlist;
             LoadPlaylist();
-            _store.Save();
             RaiseChanged();
         }
 
@@ -324,13 +322,12 @@ internal sealed partial class TowerJukebox
     public void SetVolumePercent(int percent)
     {
         percent = Mathf.Clamp(percent, 0, 100);
-        if (_store.State.VolumePercent == percent)
+        if (_settings.VolumePercent == percent)
         {
             return;
         }
 
-        _store.State.VolumePercent = percent;
-        _store.Save();
+        _settings.VolumePercent = percent;
         RaiseChanged();
     }
 
@@ -358,7 +355,7 @@ internal sealed partial class TowerJukebox
             return false;
         }
 
-        int index = IndexOfPath(UsesNetEase ? _onlineLastTrack : _store.State.LastTrack);
+        int index = IndexOfPath(UsesNetEase ? _onlineLastTrack : _settings.LastTrack);
         if (index < 0)
         {
             index = _order.Count > 0 ? _order[0] : 0;
@@ -374,16 +371,16 @@ internal sealed partial class TowerJukebox
             return;
         }
 
-        if (!snapshot.Playlists.Contains(_store.State.Playlist, StringComparer.OrdinalIgnoreCase))
+        if (!snapshot.Playlists.Contains(_settings.Playlist, StringComparer.OrdinalIgnoreCase))
         {
-            _store.State.Playlist = LibrarySnapshot.AllPlaylist;
+            _settings.Playlist = LibrarySnapshot.AllPlaylist;
         }
 
         if (!UsesNetEase) LoadPlaylist();
         RaiseChanged();
     }
 
-    private void LoadPlaylist() => ReplaceTracks(_library.Current.TracksIn(_store.State.Playlist));
+    private void LoadPlaylist() => ReplaceTracks(_library.Current.TracksIn(_settings.Playlist));
 
     private void ReplaceTracks(IReadOnlyList<LibraryTrack> tracks)
     {
@@ -518,8 +515,7 @@ internal sealed partial class TowerJukebox
         }
         else
         {
-            _store.State.LastTrack = track.Path;
-            _store.Save();
+            _settings.LastTrack = track.Path;
             if (!TrackSourceParser.TryParse(track.Path, null, out local, out _))
             {
                 Logger.Warn($"[SurfaceJukebox] Tower track is gone or unsupported: {track.Path}");

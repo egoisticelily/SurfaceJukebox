@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using MapGeneration;
 using SurfaceJukebox.Config;
 using SurfaceJukebox.Models;
@@ -119,7 +118,7 @@ internal sealed class LocalJukebox
     internal byte ControllerId => _controllerId;
 
     public LocalJukebox(JukeboxConfig config, AudioDecodeService decoder, Services.MainThreadDispatcher dispatcher,
-        string configRoot, MusicLibrary library,
+        MusicLibrary library,
         string site, string heading, byte controllerId, bool adminTower, float panelScale, NeteaseCatalogClient? online,
         JukeboxRegistration? registration = null)
     {
@@ -134,7 +133,7 @@ internal sealed class LocalJukebox
         _lyrics = new TowerLyricBoard(_layout, _viewers, config.Lyrics, snapToBoard: adminTower);
         var settings = new TowerState();
         _speaker = new MusicSpeaker(controllerId, Hears,
-            () => Mathf.Clamp01(settings.VolumePercent / 100f), 
+            () => Mathf.Clamp01(settings.VolumePercent / 100f),
             () => _layout.Panel.Position, Radius, spatial: !adminTower);
         _transport = new TowerJukebox(config, decoder, dispatcher, _speaker, library, settings, online);
     }

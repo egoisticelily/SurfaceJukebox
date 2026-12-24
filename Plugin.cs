@@ -19,7 +19,6 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
     private NeteaseCatalogClient? _netease;
     private AudioDecodeService? _decoder;
     private readonly List<LocalJukebox> _stations = new();
-    private readonly Dictionary<string, LocalJukebox> _stationsById = new(StringComparer.Ordinal);
     private readonly Dictionary<byte, string> _controllerSites = new();
     private string? _configRoot;
     private bool _running;
@@ -87,12 +86,19 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
 
     private void LoadJukeboxes()
     {
-        Add(siteId: "地表",
+        Add(siteId: "01",
             controllerId: 01,
             localPosition: new Vector3(-5.34f, 18.20f, 7.68f),
             roomName: MapGeneration.RoomName.SzExterior,
             rotation: Quaternion.Euler(0f, 180f, 0f),
             heading: "管理塔");
+
+        Add(siteId: "01",
+            controllerId: 02,
+            localPosition: new Vector3(-7.35f, -3.5f, 2.56f),
+            roomName: MapGeneration.RoomName.Lcz914,
+            rotation: Quaternion.Euler(0f, -90f, 0f),
+            heading: "Lcz914");
     }
 
     public void Add(
@@ -136,22 +142,6 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
             return;
         }
 
-        if (_stationsById.TryGetValue(siteId, out LocalJukebox? existing))
-        {
-            if (existing.ControllerId != controllerId)
-            {
-                LabApi.Features.Console.Logger.Error($"[SurfaceJukebox] Skipping update for {siteId}: speaker controller {controllerId} does not match its existing controller {existing.ControllerId}.");
-                return;
-            }
-
-            if (registration != null)
-            {
-                existing.SetRegistration(registration);
-            }
-
-            return;
-        }
-
         if (_controllerSites.TryGetValue(controllerId, out string? owner))
         {
             LabApi.Features.Console.Logger.Error($"[SurfaceJukebox] Skipping {siteId}: speaker controller {controllerId} is already in use by {owner}.");
@@ -167,7 +157,6 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
         var station = new LocalJukebox(Config, _decoder, _dispatcher, _configRoot, library, siteId, heading ?? siteId,
             controllerId, adminTower, panelScale, _netease, registration);
         _stations.Add(station);
-        _stationsById.Add(siteId, station);
         _controllerSites.Add(controllerId, siteId);
         if (_running)
         {
@@ -188,7 +177,6 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
         ServerEvents.RoundStarted -= OnRoundStarted;
         foreach (var station in _stations) station.Disable();
         _stations.Clear();
-        _stationsById.Clear();
         _controllerSites.Clear();
         Library = null;
         _netease?.Dispose();

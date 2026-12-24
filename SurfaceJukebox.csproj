@@ -38,7 +38,6 @@
     <Reference Include="UnityEngine.PhysicsModule">
       <HintPath>..\..\..\..\..\SteamLibrary\steamapps\common\SCP Secret Laboratory Dedicated Server\SCPSL_Data\Managed\UnityEngine.PhysicsModule.dll</HintPath>
     </Reference>
-    <PackageReference Include="System.Text.Json" Version="9.0.0" ExcludeAssets="runtime" />
   </ItemGroup>
 </Project>
 

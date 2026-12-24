@@ -8,7 +8,7 @@
 
 1. 在服务器安装 FFmpeg，确保游戏服务账号能从 PATH 调用它，或在插件配置中设置 ffmpeg_path。
 2. 将 SurfaceJukebox.dll 放入 LabAPI/plugins/<游戏端口>/，在维护窗口加载插件。同一端口只安装一种点歌台版本。升级旧独立版时，替换同名 DLL 即可沿用原配置、曲库和各台状态。
-3. 将本地曲目放入 LabAPI/configs/<游戏端口>/Surface Jukebox/tower-music，子目录作为歌单。也可以在 library_folders 中填现有曲库的绝对路径。从服务器控制台或持有 Broadcasting 权限的 RA 运行 jukeboxrescan 即可刷新六处本地曲库。
+3. 将本地曲目放入 LabAPI/configs/<游戏端口>/Surface Jukebox/tower-music，子目录作为歌单。也可以在 library_folders 中填现有曲库的绝对路径。从服务器控制台或持有 Broadcasting 权限的 RA 运行 jukeboxrescan 即可刷新所有已注册点歌台共用的本地曲库。
 4. 本地歌词使用 UTF-8 编码的同名 .lrc，放在音频旁。双语歌词的原词与译文可使用相同时间戳。lyrics 配置控制悬浮歌词的颜色和上下文。
 
 每个站点的音频控制器编号由注册它的外部插件提供，必须确保不同站点使用不同编号。管理塔专用布局及收听范围可在配置中调整。

@@ -6,14 +6,6 @@ namespace SurfaceJukebox.Config;
 
 public sealed class JukeboxConfig
 {
-    public byte SpeakerControllerId { get; set; } = 242;
-    public byte TowerSpeakerControllerId { get; set; } = 241;
-    public byte Scp914SpeakerControllerId { get; set; } = 243;
-    public byte WarheadSpeakerControllerId { get; set; } = 244;
-    public byte ElevatorASpeakerControllerId { get; set; } = 245;
-    public byte ElevatorBSpeakerControllerId { get; set; } = 246;
-    public bool TowerEnabled { get; set; } = true;
-    public bool FacilityJukeboxesEnabled { get; set; } = true;
     public Vector3 TowerPanelPosition { get; set; } = new(38.9f, 314.85f, -28.2f);
     public Vector3 TowerPanelRotation { get; set; } = Vector3.zero;
     public Vector3 TowerLyricBoardPosition { get; set; } = new(41.82f, 314.50f, -28.95f);

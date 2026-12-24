@@ -50,7 +50,7 @@ internal sealed class ToyBag
     public PrimitiveObjectToy Box(Vector3 local, Vector3 size, Color color, bool collidable = false, PrimitiveType type = PrimitiveType.Cube, Quaternion? localRotation = null)
     {
         PrimitiveObjectToy toy = PrimitiveObjectToy.Create(World(local), Rotation * (localRotation ?? Quaternion.identity), size * Scale, networkSpawn: false);
-        toy.Type = type;
+        toy.Type = (AdminToys.PrimitiveToyType)type;
         toy.Flags = collidable ? PrimitiveFlags.Visible | PrimitiveFlags.Collidable : PrimitiveFlags.Visible;
         toy.Color = color;
         toy.IsStatic = true;

@@ -11,7 +11,7 @@
 3. 将本地曲目放入 LabAPI/configs/<游戏端口>/Surface Jukebox/tower-music，子目录作为歌单。也可以在 library_folders 中填现有曲库的绝对路径。从服务器控制台或持有 Broadcasting 权限的 RA 运行 jukeboxrescan，即可刷新所有已注册点歌台共用的本地曲库。
 4. 本地歌词使用 UTF-8 编码的同名 .lrc，放在音频旁。双语歌词的原词与译文可使用相同时间戳。lyrics 配置控制悬浮歌词的颜色和上下文。
 
-自定义站点需由接入的 LabAPI 插件调用 `SurfaceJukeboxPlugin.Add()` 注册，并提供站点位置及唯一的音频控制器编号。 `adminTower` 默认为 `false`；管理塔点歌台需显式设为 `true`，其专用布局及收听范围可在配置中调整。
+自定义站点需由接入的 LabAPI 插件调用 `SurfaceJukeboxPlugin.Add()` 注册，并提供站点位置及唯一的音频控制器编号。`adminTower` 默认为 `false`；管理塔点歌台需显式设为 `true`，其专用布局及收听范围可在配置中调整。
 
 ## 网易云点歌
 

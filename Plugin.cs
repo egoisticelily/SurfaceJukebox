@@ -73,16 +73,6 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
         var library = new MusicLibrary(Config, root, _dispatcher);
         Library = library;
         _configRoot = root;
-        Register("surface", Config.SpeakerControllerId, "地表点唱机", adminTower: false, panelScale: 1f, builtinSource: BuiltinPositionSource.Courtyard);
-        if (Config.TowerEnabled)
-            Register("tower", Config.TowerSpeakerControllerId, "管理塔点唱机", adminTower: true, panelScale: 1f);
-        if (Config.FacilityJukeboxesEnabled)
-        {
-            Register("scp914", Config.Scp914SpeakerControllerId, "914 点唱机", adminTower: false, panelScale: 1f, builtinSource: BuiltinPositionSource.Scp914);
-            Register("warhead", Config.WarheadSpeakerControllerId, "地表核弹室点唱机", adminTower: false, panelScale: 1f, builtinSource: BuiltinPositionSource.Warhead);
-            Register("elevator-a", Config.ElevatorASpeakerControllerId, "A 电梯点唱机", adminTower: false, panelScale: 1f, builtinSource: BuiltinPositionSource.ElevatorA);
-            Register("elevator-b", Config.ElevatorBSpeakerControllerId, "B 电梯点唱机", adminTower: false, panelScale: 1f, builtinSource: BuiltinPositionSource.ElevatorB);
-        }
         _dispatcher.Enable();
         foreach (var station in _stations) station.Enable();
         library.BeginScan();
@@ -97,9 +87,10 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
         MapGeneration.RoomName roomName,
         Quaternion? rotation = null,
         Vector3? lyricBoardOffset = null,
-        string? heading = null)
+        string? heading = null,
+        bool adminTower = false)
     {
-        Register(siteId, controllerId, heading, false, 1f,
+        Register(siteId, controllerId, heading, adminTower, 1f,
             new JukeboxRegistration(localPosition, roomName, rotation, lyricBoardOffset));
     }
 
@@ -109,9 +100,10 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
         Vector3 worldPosition,
         Quaternion? rotation = null,
         Vector3? lyricBoardOffset = null,
-        string? heading = null)
+        string? heading = null,
+        bool adminTower = false)
     {
-        Register(siteId, controllerId, heading, false, 1f,
+        Register(siteId, controllerId, heading, adminTower, 1f,
             new JukeboxRegistration(worldPosition, rotation, lyricBoardOffset));
     }
 
@@ -121,8 +113,7 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
         string? heading,
         bool adminTower,
         float panelScale,
-        JukeboxRegistration? registration = null,
-        BuiltinPositionSource builtinSource = BuiltinPositionSource.None)
+        JukeboxRegistration? registration = null)
     {
         if (string.IsNullOrWhiteSpace(siteId))
         {
@@ -159,7 +150,7 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
         }
 
         var station = new LocalJukebox(Config, _decoder, _dispatcher, _configRoot, library, siteId, heading ?? siteId,
-            controllerId, adminTower, panelScale, _netease, registration, builtinSource);
+            controllerId, adminTower, panelScale, _netease, registration);
         _stations.Add(station);
         _stationsById.Add(siteId, station);
         _controllerSites.Add(controllerId, siteId);

@@ -82,8 +82,12 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
         _running = true;
     }
 
+    /// <summary>
+    /// Add示例
+    /// </summary>
     private void LoadJukeboxes()
     {
+        //注:我没有搞明白siteId是什么，随便写的
         Add(siteId: "01",
             controllerId: 01,
             localPosition: new Vector3(-5.34f, 18.20f, 7.68f),

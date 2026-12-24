@@ -96,6 +96,7 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
             localPosition: new Vector3(-7.35f, -3.5f, 2.56f),
             roomName: MapGeneration.RoomName.Lcz914,
             rotation: Quaternion.Euler(0f, -90f, 0f),
+            lyricBoardOffset: new Vector3(-2.2f,0.3f, 0f),
             heading: "Lcz914");
     }
 

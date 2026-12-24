@@ -5,7 +5,7 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);netease-qr/**</DefaultItemExcludes>
     <Nullable>enable</Nullable>
     <Version>2.0.0</Version>
-    <Authors>Tsukasa Sakuraochi</Authors>
+    <Authors>114514Pro</Authors>
     <SCP_SL_MANAGED Condition="'$(SCP_SL_MANAGED)' == '' and '$(OS)' == 'Windows_NT'">$(ProgramFiles(x86))/Steam/steamapps/common/SCP Secret Laboratory Dedicated Server/SCPSL_Data/Managed</SCP_SL_MANAGED>
     <Platforms>AnyCPU;x64</Platforms>
   </PropertyGroup>

@@ -43,7 +43,7 @@ internal sealed partial class TowerJukebox
         ? _onlinePlaylists.Select(p => p.Option).ToArray()
         : _library.Current.Playlists;
 
-    public string? SelectedPlaylistOption => UsesNetEase ? _selectedOnline?.Option : _store.State.Playlist;
+    public string? SelectedPlaylistOption => UsesNetEase ? _selectedOnline?.Option : _settings.Playlist;
 
     public bool SetSource(bool netEase, out string response)
     {

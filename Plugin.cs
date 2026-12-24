@@ -5,6 +5,7 @@ using SurfaceJukebox.Tower;
 using UnityEngine;
 using SurfaceJukebox.Config;
 using SurfaceJukebox.Services;
+using LabApi.Events.Handlers;
 using LabApi.Features;
 using LabApi.Loader;
 using LabApi.Loader.Features.Plugins;
@@ -17,6 +18,10 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
     private NeteaseCatalogClient? _netease;
     private AudioDecodeService? _decoder;
     private readonly List<LocalJukebox> _stations = new();
+    private readonly Dictionary<string, LocalJukebox> _stationsById = new(StringComparer.Ordinal);
+    private readonly Dictionary<byte, string> _controllerSites = new();
+    private string? _configRoot;
+    private bool _running;
 
     internal static MusicLibrary? Library { get; private set; }
 
@@ -67,49 +72,118 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
             LabApi.Features.Console.Logger.Warn("[SurfaceJukebox] 网易云连接密钥格式无效，在线歌单未启用。");
         var library = new MusicLibrary(Config, root, _dispatcher);
         Library = library;
-        var ids = new HashSet<byte>();
-        void Add(string site, string heading, byte id, LocateJukebox locate, bool adminTower = false, float panelScale = 1f)
-        {
-            if (!ids.Add(id))
-            {
-                LabApi.Features.Console.Logger.Error($"[SurfaceJukebox] Skipping {site}: speaker controller {id} is already in use.");
-                return;
-            }
-            _stations.Add(new LocalJukebox(Config, _decoder, _dispatcher, root, library, site, heading, id, locate, adminTower, panelScale, _netease));
-        }
-        Add("surface", "地表点唱机", Config.SpeakerControllerId, LocalJukebox.LocateCourtyard);
+        _configRoot = root;
+        Register("surface", Config.SpeakerControllerId, "地表点唱机", adminTower: false, panelScale: 1f, builtinSource: BuiltinPositionSource.Courtyard);
         if (Config.TowerEnabled)
-            Add("tower", "管理塔点唱机", Config.TowerSpeakerControllerId, LocateTower, adminTower: true);
+            Register("tower", Config.TowerSpeakerControllerId, "管理塔点唱机", adminTower: true, panelScale: 1f);
         if (Config.FacilityJukeboxesEnabled)
         {
-            Add("scp914", "914 点唱机", Config.Scp914SpeakerControllerId, Scp914Mount.TryLocate);
-            Add("warhead", "地表核弹室点唱机", Config.WarheadSpeakerControllerId, WarheadMount.TryLocate);
-            Add("elevator-a", "A 电梯点唱机", Config.ElevatorASpeakerControllerId, LocateA);
-            Add("elevator-b", "B 电梯点唱机", Config.ElevatorBSpeakerControllerId, LocateB);
+            Register("scp914", Config.Scp914SpeakerControllerId, "914 点唱机", adminTower: false, panelScale: 1f, builtinSource: BuiltinPositionSource.Scp914);
+            Register("warhead", Config.WarheadSpeakerControllerId, "地表核弹室点唱机", adminTower: false, panelScale: 1f, builtinSource: BuiltinPositionSource.Warhead);
+            Register("elevator-a", Config.ElevatorASpeakerControllerId, "A 电梯点唱机", adminTower: false, panelScale: 1f, builtinSource: BuiltinPositionSource.ElevatorA);
+            Register("elevator-b", Config.ElevatorBSpeakerControllerId, "B 电梯点唱机", adminTower: false, panelScale: 1f, builtinSource: BuiltinPositionSource.ElevatorB);
         }
         _dispatcher.Enable();
         foreach (var station in _stations) station.Enable();
         library.BeginScan();
+        ServerEvents.RoundStarted += OnRoundStarted;
+        _running = true;
     }
 
-    private bool LocateTower(out Vector3 panel, out Quaternion rotation, out Vector3 lyrics)
+    public void Add(
+        string siteId,
+        byte controllerId,
+        Vector3 localPosition,
+        MapGeneration.RoomName roomName,
+        Quaternion? rotation = null,
+        Vector3? lyricBoardOffset = null,
+        string? heading = null)
     {
-        panel = Config.TowerPanelPosition;
-        rotation = Quaternion.Euler(Config.TowerPanelRotation);
-        lyrics = Config.TowerLyricBoardPosition;
-        return true;
+        Register(siteId, controllerId, heading, false, 1f,
+            new JukeboxRegistration(localPosition, roomName, rotation, lyricBoardOffset));
     }
 
-    private static bool LocateA(out Vector3 panel, out Quaternion rotation, out Vector3 lyrics)
-        => ElevatorMount.TryLocate(true, out panel, out rotation, out lyrics);
+    public void Add(
+        string siteId,
+        byte controllerId,
+        Vector3 worldPosition,
+        Quaternion? rotation = null,
+        Vector3? lyricBoardOffset = null,
+        string? heading = null)
+    {
+        Register(siteId, controllerId, heading, false, 1f,
+            new JukeboxRegistration(worldPosition, rotation, lyricBoardOffset));
+    }
 
-    private static bool LocateB(out Vector3 panel, out Quaternion rotation, out Vector3 lyrics)
-        => ElevatorMount.TryLocate(false, out panel, out rotation, out lyrics);
+    private void Register(
+        string siteId,
+        byte controllerId,
+        string? heading,
+        bool adminTower,
+        float panelScale,
+        JukeboxRegistration? registration = null,
+        BuiltinPositionSource builtinSource = BuiltinPositionSource.None)
+    {
+        if (string.IsNullOrWhiteSpace(siteId))
+        {
+            LabApi.Features.Console.Logger.Error("[SurfaceJukebox] Skipping station: site id is empty.");
+            return;
+        }
+
+        if (_stationsById.TryGetValue(siteId, out LocalJukebox? existing))
+        {
+            if (existing.ControllerId != controllerId)
+            {
+                LabApi.Features.Console.Logger.Error($"[SurfaceJukebox] Skipping update for {siteId}: speaker controller {controllerId} does not match its existing controller {existing.ControllerId}.");
+                return;
+            }
+
+            if (registration != null)
+            {
+                existing.SetRegistration(registration);
+            }
+
+            return;
+        }
+
+        if (_controllerSites.TryGetValue(controllerId, out string? owner))
+        {
+            LabApi.Features.Console.Logger.Error($"[SurfaceJukebox] Skipping {siteId}: speaker controller {controllerId} is already in use by {owner}.");
+            return;
+        }
+
+        if (_decoder == null || _dispatcher == null || _configRoot == null || Library is not { } library)
+        {
+            LabApi.Features.Console.Logger.Error($"[SurfaceJukebox] Skipping {siteId}: plugin is not enabled.");
+            return;
+        }
+
+        var station = new LocalJukebox(Config, _decoder, _dispatcher, _configRoot, library, siteId, heading ?? siteId,
+            controllerId, adminTower, panelScale, _netease, registration, builtinSource);
+        _stations.Add(station);
+        _stationsById.Add(siteId, station);
+        _controllerSites.Add(controllerId, siteId);
+        if (_running)
+        {
+            station.Enable();
+        }
+    }
+
+    private void OnRoundStarted()
+    {
+        foreach (LocalJukebox station in _stations) station.Reset();
+        foreach (LocalJukebox station in _stations) station.Prepare();
+        foreach (LocalJukebox station in _stations) station.Load();
+    }
 
     public override void Disable()
     {
+        _running = false;
+        ServerEvents.RoundStarted -= OnRoundStarted;
         foreach (var station in _stations) station.Disable();
         _stations.Clear();
+        _stationsById.Clear();
+        _controllerSites.Clear();
         Library = null;
         _netease?.Dispose();
         _netease = null;
@@ -117,6 +191,7 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
         _dispatcher?.Disable();
         _decoder = null;
         _dispatcher = null;
+        _configRoot = null;
     }
 }
 

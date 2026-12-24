@@ -1,5 +1,5 @@
 using UnityEngine;
-using Scp914Room = LabApi.Features.Wrappers.Scp914;
+using Scp914Room = LabApi.Features.Wrappers.Scp914Room;
 
 namespace SurfaceJukebox.Tower;
 

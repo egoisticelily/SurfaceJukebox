@@ -1,14 +1,15 @@
-using System;
-using System.IO;
-using System.Collections.Generic;
-using SurfaceJukebox.Tower;
-using UnityEngine;
-using SurfaceJukebox.Config;
-using SurfaceJukebox.Services;
 using LabApi.Events.Handlers;
 using LabApi.Features;
 using LabApi.Loader;
 using LabApi.Loader.Features.Plugins;
+using SurfaceJukebox.Config;
+using SurfaceJukebox.Services;
+using SurfaceJukebox.Tower;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Security.Policy;
+using UnityEngine;
 
 namespace SurfaceJukebox;
 
@@ -73,11 +74,25 @@ public sealed class SurfaceJukeboxPlugin : Plugin<JukeboxConfig>
         var library = new MusicLibrary(Config, root, _dispatcher);
         Library = library;
         _configRoot = root;
+
+
+        LoadJukeboxes();
+           
         _dispatcher.Enable();
         foreach (var station in _stations) station.Enable();
         library.BeginScan();
         ServerEvents.RoundStarted += OnRoundStarted;
         _running = true;
+    }
+
+    private void LoadJukeboxes()
+    {
+        Add(siteId: "地表",
+            controllerId: 01,
+            localPosition: new Vector3(-5.34f, 18.20f, 7.68f),
+            roomName: MapGeneration.RoomName.SzExterior,
+            rotation: Quaternion.Euler(0f, 180f, 0f),
+            heading: "管理塔");
     }
 
     public void Add(

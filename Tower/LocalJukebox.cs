@@ -40,7 +40,7 @@ internal sealed class JukeboxRegistration
         LyricBoardOffset = lyricBoardOffset;
     }
 
-    public JukeboxPlacement? Resolve()
+    public JukeboxPlacement? Resolve(string siteId)
     {
         Vector3 worldPosition;
         Quaternion worldRotation;
@@ -58,6 +58,7 @@ internal sealed class JukeboxRegistration
 
             if (room?.Transform is not { } roomTransform)
             {
+                Logger.Error($"无法确定站点“{siteId}”中的房间位置：未找到房间“{ _roomName}”.");
                 return null;
             }
 
@@ -186,7 +187,7 @@ internal sealed class LocalJukebox
 
     internal void Prepare()
     {
-        _placement = _adminTower ? TowerPlacement() : _registration?.Resolve();
+        _placement = _adminTower ? TowerPlacement() : _registration?.Resolve(_site);
     }
 
     internal bool Load()
